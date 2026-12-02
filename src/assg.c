@@ -10,11 +10,6 @@ Instructor: Henry Tang
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
-#define MAX_SIZE 100
-Node nodePool[MAX_SIZE];
-Node * openList [MAX_SIZE];
-Node * closedList [MAX_SIZE];
-int nodeCount = 0;
 
 int main(int argc, char * argv[]) {
 
@@ -93,24 +88,27 @@ int main(int argc, char * argv[]) {
 
 Node * create_node(int x, int y, int g, int h, Node *parent) {
 
-    Node * newNode = &nodePool[nodeCount++];
+    Node * newNode = malloc(sizeof(Node));
     
-    (*newNode).x = x;
-    (*newNode).y = y;
-    (*newNode).g = g;
-    (*newNode).h = h;
-    (*newNode).parent = parent;
-    (*newNode).f = g + h;
+    if (newNode != NULL) {
+        (*newNode).x = x;
+        (*newNode).y = y;
+        (*newNode).g = g;
+        (*newNode).h = h;
+        (*newNode).parent = parent;
+        (*newNode).f = g + h;
+    
+    }
 
     return newNode;
-
+    
 }
 
 void heap_init(MinHeap * heap) {
 
-    (*heap).capacity = MAX_SIZE;
+    (*heap).data = malloc(sizeof(Node *) * 16);
+    (*heap).capacity = 16;
     (*heap).size = 0;
-    (*heap).data = openList;
 
 }
 
@@ -152,10 +150,13 @@ bool node_compare (Node * node1, Node * node2) {  //checks if node1 is higher in
 
 void heap_insert(MinHeap * heap, Node * node) {
 
-    if ((*heap).size < (*heap).capacity) {
-        (*heap).data[(*heap).size++] = node;
-        heapify_up(heap, (*heap).size - 1);
+    if ((*heap).size == (*heap).capacity) {
+        (*heap).capacity = (*heap).capacity * 2;
+        (*heap).data = realloc((*heap).data, sizeof(Node *) * (*heap).capacity);
     }
+
+    (*heap).data[(*heap).size++] = node;
+    heapify_up(heap, (*heap).size - 1);
 
 }
 
@@ -220,9 +221,9 @@ Node * heap_extract_min(MinHeap * heap) {
 
 void closed_list_init(ClosedList *list) {
 
-    (*list).data = closedList;
+    (*list).data = malloc(sizeof(Node *) * 16);
+    (*list).capacity = 16;
     (*list).size = 0;
-    (*list).capacity = MAX_SIZE;
 
 }
 
