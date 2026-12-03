@@ -11,76 +11,51 @@ Instructor: Henry Tang
 #include <stdio.h>
 #include <string.h>
 
-int main(int argc, char * argv[]) {
+typedef struct {
+        int x, y, w, h;
+    } WallInfo;
 
-    int x, y, g, h;
+int main(void) {
+
+    int startx, starty, endx, endy;
     MinHeap heap;
     ClosedList closedlist;
     char input[256];
+    WallInfo * walls = malloc(sizeof(WallInfo) * 20);
+    int wallsCapacity = 20;
+    int wallSize = 0;
+
+    scanf("(%d, %d)", &startx, &starty);
+    scanf(" (%d, %d)", &endx, &endy);
+
+    while (fgets(input, 256, stdin) != 0) {
+        if (strncmp(input, "done", 4) == 0) {
+            break;
+        }
+        int x, y, w, h;
+        if (sscanf(input, "(%d, %d), %d, %d", &x, &y, &w, &h) == 4) {
+        if (wallSize == wallsCapacity) {
+            wallsCapacity = wallsCapacity * 2;
+            walls = realloc(walls, sizeof(WallInfo) * wallsCapacity);
+        }
+        walls[wallSize].x = x;
+        walls[wallSize].y = y;
+        walls[wallSize].w = w;
+        walls[wallSize].h = h;
+        wallSize++;
+        }
+    }
 
     heap_init(&heap);
     closed_list_init(&closedlist);
 
-    while (fgets(input, 256, stdin) != NULL) {
-        if (strncmp(input, "[O] In", 6) == 0) {
-            while (fgets(input, 256, stdin) != NULL) {
-                if (strncmp(input, "done", 4) == 0) {
-                    break;
-                }
-                if (sscanf(input, "%d, %d, %d, %d", &x, &y, &g, &h) == 4) {
-                    Node * node = create_node(x, y, g, h, NULL);
-                    heap_insert(&heap, node);
-                } else {
-                    fprintf(stderr, "Node could not be created\n");
-                    exit(EXIT_FAILURE);
-                }
-            }
-        } else if (strncmp(input, "[O] Is", 6) == 0) {
-            bool empty = heap_is_empty(&heap);
-            if (empty) {
-                fprintf(stdout, "True\n");
-            } else {
-                fprintf(stdout, "False\n");
-            }
-        } else if (strncmp(input, "[O] Ex", 6) == 0) {
-            Node * removed = heap_extract_min(&heap);
-            if (removed != NULL) {
-                closed_list_add(&closedlist, removed);
-                fprintf(stdout, "Extracted Node (%d, %d), f = %d, g = %d, h = %d\n", (*removed).x, (*removed).y, (*removed).f, (*removed).g, (*removed).h);
-            }
-        } else if (strncmp(input, "[O] De", 6) == 0) {
-            int xcoord, ycoord, new_g, index;
-            sscanf(input, "[O] DecreaseKey (%d, %d), new_g = %d", &xcoord, &ycoord, &new_g);
-            index = heap_find(&heap, xcoord, ycoord);
-            if (index != -1) {
-                Node * target = (heap).data[index];
-                heap_decrease_key(&heap, index, new_g, (*heap.data[index]).h);
-                fprintf(stdout, "Decreased key for Node (%d, %d): f = %d, g = %d, h = %d\n", xcoord, ycoord, (*target).f, new_g, (*target).h);
-            }
-        } else if (strncmp(input, "[O] Fi", 6) == 0) {
-            int xcoord, ycoord;
-            sscanf(input, "[O] Find (%d, %d)", &xcoord, &ycoord);
-            if (heap_find(&heap, xcoord, ycoord) == -1) {
-                fprintf(stdout, "Node (%d, %d) has not been found\n", xcoord, ycoord);
-            } else {
-                fprintf(stdout, "Node (%d, %d) has been found\n", xcoord, ycoord);
-            }
-        } else if (strncmp(input, "[C] Fi", 6) == 0) {
-            int xcoord, ycoord;
-            sscanf(input, "[C] Find (%d, %d)", &xcoord, &ycoord);
-            if (closed_list_contains(&closedlist, xcoord, ycoord)) {
-                fprintf(stdout, "Node (%d, %d) has been found\n", xcoord, ycoord);
-            } else {
-                fprintf(stdout, "Node (%d, %d) has not been found\n", xcoord, ycoord);
-            }
-        } else if (strncmp(input, "[C] Is", 6) == 0) {
-            if (closedlist.size == 0) {
-                fprintf(stdout, "True\n");
-            } else {
-                fprintf(stdout, "False\n");
-            }
-        }
-    }
+    printf("Start:\n");
+    printf("End:\n");
+    printf("Walls:\n");
+
+    heap_free(&heap);
+    closed_list_free(&closedlist);
+    free(walls);
 
     return 0;
 
@@ -261,13 +236,21 @@ int heap_find(const MinHeap * heap, int x, int y) {
 
 void heap_free(MinHeap *heap) {
 
+    for (int i = 0; i < (*heap).size; i++) {
+        free((*heap).data[i]);
+    }
 
+    free((*heap).data);
 
 }
 
 void closed_list_free(ClosedList *list) {
 
-    
+    for (int i = 0; i < (*list).size; i++) {
+        free((*list).data[i]);
+    }
+
+    free((*list).data);
 
 }
 
