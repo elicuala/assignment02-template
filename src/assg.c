@@ -16,6 +16,7 @@ typedef struct {
     } WallInfo;
 
 bool is_wall(const char * grid, int swX, int swY, int mapWidth, int mapHeight, int checkedX, int checkedY);
+void print_path(Node * n);
 
 int main(void) {
 
@@ -89,6 +90,8 @@ int main(void) {
     Node * startNode = create_node(startx, starty, 0, starth, NULL);
     heap_insert(&heap, startNode);
     bool found = false;
+    int x_change [4] = {-1, 1, 0, 0};
+    int  y_change [4] = {0, 0, 1, -1};
 
     while (!heap_is_empty(&heap)) {
         Node * current = heap_extract_min(&heap);
@@ -96,14 +99,35 @@ int main(void) {
         printf("(%d, %d)\n", current->x, current->y);
         if (current->x == endx && current->y == endy) {
             printf("G\n");
+            printf("Path:\n");
+            print_path(current);
             found = true;
             break;
         }
         printf("P\n");
-        int x_change [4] = {-1, 1, 0, 0};
-        int  y_change [4] = {0, 0, 1, -1};
         for (int i = 0; i < 4; i++) {
-
+            int new_x, new_y, new_g, new_h;
+            new_x = current->x + x_change[i];
+            new_y = current->y + y_change[i];
+            if (is_wall(map, minx, miny, mapWidth, mapHeight, new_x, new_y)) {
+                continue;
+            }
+            if (closed_list_contains(&closedlist, new_x, new_y)) {
+                continue;
+            }
+            new_g = current->g + 1;
+            new_h = abs(new_x - endx) + abs(new_y - endy);
+            int node_position = heap_find(&heap, new_x, new_y);
+            if (node_position == -1) {
+                Node * new_node = create_node(new_x, new_y, new_g, new_h, current);
+                heap_insert(&heap, new_node);
+            } else {
+                if (heap.data[node_position]->g > new_g) {
+                    Node * existing = heap.data[node_position];
+                    existing->parent = current;     
+                    heap_decrease_key(&heap, node_position, new_g, new_h);
+                }
+            }
         }
     }
 
@@ -334,6 +358,17 @@ bool is_wall(const char * grid, int swX, int swY, int mapWidth, int mapHeight, i
     } else {
         int flatIndexChecked = (checkedY - swY) * mapWidth + (checkedX - swX);
         return grid[flatIndexChecked] == 1;
+    }
+
+}
+
+void print_path(Node * n) {
+
+    if (n->parent == NULL) {
+        printf("(%d, %d)", n->x, n->y);
+    } else {
+        print_path(n->parent);
+        printf(" (%d, %d)", n->x, n->y);
     }
 
 }
