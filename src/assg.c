@@ -11,76 +11,110 @@ Instructor: Henry Tang
 #include <stdio.h>
 #include <string.h>
 
-int main(int argc, char * argv[]) {
+typedef struct {
+        int x, y, w, h;
+    } WallInfo;
 
-    int x, y, g, h;
+bool is_wall(const char * grid, int swX, int swY, int mapWidth, int mapHeight, int checkedX, int checkedY);
+
+int main(void) {
+
+    int startx, starty, endx, endy, minx, miny, maxx, maxy;
     MinHeap heap;
     ClosedList closedlist;
     char input[256];
+    WallInfo * walls = malloc(sizeof(WallInfo) * 20);
+    int wallsCapacity = 20;
+    int wallSize = 0;
+
+    scanf("(%d, %d)", &startx, &starty);
+    scanf(" (%d, %d)", &endx, &endy);
+
+    minx = (startx < endx) ? startx : endx;
+    miny = (starty < endy) ? starty : endy;
+    maxx = (startx > endx) ? startx : endx;
+    maxy = (starty > endy) ? starty : endy;
+
+    printf("Start:\n(%d, %d)\n", startx, starty);
+    printf("End:\n(%d, %d)\n", endx, endy);
+    printf("Walls:\n");
+
+    while (fgets(input, 256, stdin) != 0) {
+        if (strncmp(input, "done", 4) == 0) {
+            break;
+        }
+        int x, y, w, h;
+        if (sscanf(input, "(%d, %d), %d, %d", &x, &y, &w, &h) == 4) {
+            minx = (x < minx) ? x : minx;
+            miny = (y < miny) ? y : miny;
+            maxx = ((x + w - 1) > maxx) ? x + w - 1 : maxx;
+            maxy = ((y + h - 1) > maxy) ? y + h - 1 : maxy;
+            if (wallSize == wallsCapacity) {
+            wallsCapacity = wallsCapacity * 2;
+            walls = realloc(walls, sizeof(WallInfo) * wallsCapacity);
+            }
+            walls[wallSize].x = x;
+            walls[wallSize].y = y;
+            walls[wallSize].w = w;
+            walls[wallSize].h = h;
+            wallSize++;
+            printf("(%d, %d), %d, %d\n", x, y, w, h);
+        }
+    }
+
+    int mapWidth, mapHeight;
+
+    mapWidth = maxx - minx + 1;
+    mapHeight = maxy - miny + 1;
+
+    char * map = calloc((mapWidth * mapHeight), sizeof(char));
+
+    for (int i = 0; i < wallSize; i++) {
+        for (int j = walls[i].y; j < walls[i].y + walls[i].h; j++) {
+            for (int k = walls[i].x; k < walls[i].x + walls[i].w; k++) {
+                int flatIndex = (j - miny) * mapWidth + (k - minx);
+                map[flatIndex] = 1;
+            }
+        }
+    }
+
+    printf("done\n");
+    printf("SW Corner:\n(%d, %d), %d, %d\n", minx, miny, mapWidth, mapHeight);
+    printf("Start Search:\n");
 
     heap_init(&heap);
     closed_list_init(&closedlist);
 
-    while (fgets(input, 256, stdin) != NULL) {
-        if (strncmp(input, "[O] In", 6) == 0) {
-            while (fgets(input, 256, stdin) != NULL) {
-                if (strncmp(input, "done", 4) == 0) {
-                    break;
-                }
-                if (sscanf(input, "%d, %d, %d, %d", &x, &y, &g, &h) == 4) {
-                    Node * node = create_node(x, y, g, h, NULL);
-                    heap_insert(&heap, node);
-                } else {
-                    fprintf(stderr, "Node could not be created\n");
-                    exit(EXIT_FAILURE);
-                }
-            }
-        } else if (strncmp(input, "[O] Is", 6) == 0) {
-            bool empty = heap_is_empty(&heap);
-            if (empty) {
-                fprintf(stdout, "True\n");
-            } else {
-                fprintf(stdout, "False\n");
-            }
-        } else if (strncmp(input, "[O] Ex", 6) == 0) {
-            Node * removed = heap_extract_min(&heap);
-            if (removed != NULL) {
-                closed_list_add(&closedlist, removed);
-                fprintf(stdout, "Extracted Node (%d, %d), f = %d, g = %d, h = %d\n", (*removed).x, (*removed).y, (*removed).f, (*removed).g, (*removed).h);
-            }
-        } else if (strncmp(input, "[O] De", 6) == 0) {
-            int xcoord, ycoord, new_g, index;
-            sscanf(input, "[O] DecreaseKey (%d, %d), new_g = %d", &xcoord, &ycoord, &new_g);
-            index = heap_find(&heap, xcoord, ycoord);
-            if (index != -1) {
-                Node * target = (heap).data[index];
-                heap_decrease_key(&heap, index, new_g, (*heap.data[index]).h);
-                fprintf(stdout, "Decreased key for Node (%d, %d): f = %d, g = %d, h = %d\n", xcoord, ycoord, (*target).f, new_g, (*target).h);
-            }
-        } else if (strncmp(input, "[O] Fi", 6) == 0) {
-            int xcoord, ycoord;
-            sscanf(input, "[O] Find (%d, %d)", &xcoord, &ycoord);
-            if (heap_find(&heap, xcoord, ycoord) == -1) {
-                fprintf(stdout, "Node (%d, %d) has not been found\n", xcoord, ycoord);
-            } else {
-                fprintf(stdout, "Node (%d, %d) has been found\n", xcoord, ycoord);
-            }
-        } else if (strncmp(input, "[C] Fi", 6) == 0) {
-            int xcoord, ycoord;
-            sscanf(input, "[C] Find (%d, %d)", &xcoord, &ycoord);
-            if (closed_list_contains(&closedlist, xcoord, ycoord)) {
-                fprintf(stdout, "Node (%d, %d) has been found\n", xcoord, ycoord);
-            } else {
-                fprintf(stdout, "Node (%d, %d) has not been found\n", xcoord, ycoord);
-            }
-        } else if (strncmp(input, "[C] Is", 6) == 0) {
-            if (closedlist.size == 0) {
-                fprintf(stdout, "True\n");
-            } else {
-                fprintf(stdout, "False\n");
-            }
+    int starth = abs(startx - endx) + abs(starty - endy);
+    Node * startNode = create_node(startx, starty, 0, starth, NULL);
+    heap_insert(&heap, startNode);
+    bool found = false;
+
+    while (!heap_is_empty(&heap)) {
+        Node * current = heap_extract_min(&heap);
+        closed_list_add(&closedlist, current);
+        printf("(%d, %d)\n", current->x, current->y);
+        if (current->x == endx && current->y == endy) {
+            printf("G\n");
+            found = true;
+            break;
+        }
+        printf("P\n");
+        int x_change [4] = {-1, 1, 0, 0};
+        int  y_change [4] = {0, 0, 1, -1};
+        for (int i = 0; i < 4; i++) {
+
         }
     }
+
+    if (!found) {
+        printf("F\n");
+    }
+
+    heap_free(&heap);
+    closed_list_free(&closedlist);
+    free(walls);
+    free(map);
 
     return 0;
 
@@ -261,13 +295,21 @@ int heap_find(const MinHeap * heap, int x, int y) {
 
 void heap_free(MinHeap *heap) {
 
+    for (int i = 0; i < (*heap).size; i++) {
+        free((*heap).data[i]);
+    }
 
+    free((*heap).data);
 
 }
 
 void closed_list_free(ClosedList *list) {
 
-    
+    for (int i = 0; i < (*list).size; i++) {
+        free((*list).data[i]);
+    }
+
+    free((*list).data);
 
 }
 
@@ -277,5 +319,21 @@ void heap_decrease_key(MinHeap *heap, int index, int new_g, int new_h) {
     (*(*heap).data[index]).h = new_h;
     (*(*heap).data[index]).f = new_g + new_h;
     heapify_up(heap, index);
+
+}
+
+bool is_wall(const char * grid, int swX, int swY, int mapWidth, int mapHeight, int checkedX, int checkedY) {
+
+    int neX, neY;
+
+    neX = swX + mapWidth - 1;
+    neY = swY + mapHeight - 1;
+
+    if (checkedX > neX || checkedX < swX || checkedY > neY || checkedY < swY) {
+        return true; 
+    } else {
+        int flatIndexChecked = (checkedY - swY) * mapWidth + (checkedX - swX);
+        return grid[flatIndexChecked] == 1;
+    }
 
 }
