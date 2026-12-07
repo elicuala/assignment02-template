@@ -15,9 +15,11 @@ typedef struct {
         int x, y, w, h;
     } WallInfo;
 
+bool is_wall(const char * grid, int swX, int swY, int mapWidth, int mapHeight, int checkedX, int checkedY);
+
 int main(void) {
 
-    int startx, starty, endx, endy;
+    int startx, starty, endx, endy, minx, miny, maxx, maxy;
     MinHeap heap;
     ClosedList closedlist;
     char input[256];
@@ -28,34 +30,91 @@ int main(void) {
     scanf("(%d, %d)", &startx, &starty);
     scanf(" (%d, %d)", &endx, &endy);
 
+    minx = (startx < endx) ? startx : endx;
+    miny = (starty < endy) ? starty : endy;
+    maxx = (startx > endx) ? startx : endx;
+    maxy = (starty > endy) ? starty : endy;
+
+    printf("Start:\n(%d, %d)\n", startx, starty);
+    printf("End:\n(%d, %d)\n", endx, endy);
+    printf("Walls:\n");
+
     while (fgets(input, 256, stdin) != 0) {
         if (strncmp(input, "done", 4) == 0) {
             break;
         }
         int x, y, w, h;
         if (sscanf(input, "(%d, %d), %d, %d", &x, &y, &w, &h) == 4) {
-        if (wallSize == wallsCapacity) {
+            minx = (x < minx) ? x : minx;
+            miny = (y < miny) ? y : miny;
+            maxx = ((x + w - 1) > maxx) ? x + w - 1 : maxx;
+            maxy = ((y + h - 1) > maxy) ? y + h - 1 : maxy;
+            if (wallSize == wallsCapacity) {
             wallsCapacity = wallsCapacity * 2;
             walls = realloc(walls, sizeof(WallInfo) * wallsCapacity);
-        }
-        walls[wallSize].x = x;
-        walls[wallSize].y = y;
-        walls[wallSize].w = w;
-        walls[wallSize].h = h;
-        wallSize++;
+            }
+            walls[wallSize].x = x;
+            walls[wallSize].y = y;
+            walls[wallSize].w = w;
+            walls[wallSize].h = h;
+            wallSize++;
+            printf("(%d, %d), %d, %d\n", x, y, w, h);
         }
     }
+
+    int mapWidth, mapHeight;
+
+    mapWidth = maxx - minx + 1;
+    mapHeight = maxy - miny + 1;
+
+    char * map = calloc((mapWidth * mapHeight), sizeof(char));
+
+    for (int i = 0; i < wallSize; i++) {
+        for (int j = walls[i].y; j < walls[i].y + walls[i].h; j++) {
+            for (int k = walls[i].x; k < walls[i].x + walls[i].w; k++) {
+                int flatIndex = (j - miny) * mapWidth + (k - minx);
+                map[flatIndex] = 1;
+            }
+        }
+    }
+
+    printf("done\n");
+    printf("SW Corner:\n(%d, %d), %d, %d\n", minx, miny, mapWidth, mapHeight);
+    printf("Start Search:\n");
 
     heap_init(&heap);
     closed_list_init(&closedlist);
 
-    printf("Start:\n");
-    printf("End:\n");
-    printf("Walls:\n");
+    int starth = abs(startx - endx) + abs(starty - endy);
+    Node * startNode = create_node(startx, starty, 0, starth, NULL);
+    heap_insert(&heap, startNode);
+    bool found = false;
+
+    while (!heap_is_empty(&heap)) {
+        Node * current = heap_extract_min(&heap);
+        closed_list_add(&closedlist, current);
+        printf("(%d, %d)\n", current->x, current->y);
+        if (current->x == endx && current->y == endy) {
+            printf("G\n");
+            found = true;
+            break;
+        }
+        printf("P\n");
+        int x_change [4] = {-1, 1, 0, 0};
+        int  y_change [4] = {0, 0, 1, -1};
+        for (int i = 0; i < 4; i++) {
+
+        }
+    }
+
+    if (!found) {
+        printf("F\n");
+    }
 
     heap_free(&heap);
     closed_list_free(&closedlist);
     free(walls);
+    free(map);
 
     return 0;
 
@@ -260,5 +319,21 @@ void heap_decrease_key(MinHeap *heap, int index, int new_g, int new_h) {
     (*(*heap).data[index]).h = new_h;
     (*(*heap).data[index]).f = new_g + new_h;
     heapify_up(heap, index);
+
+}
+
+bool is_wall(const char * grid, int swX, int swY, int mapWidth, int mapHeight, int checkedX, int checkedY) {
+
+    int neX, neY;
+
+    neX = swX + mapWidth - 1;
+    neY = swY + mapHeight - 1;
+
+    if (checkedX > neX || checkedX < swX || checkedY > neY || checkedY < swY) {
+        return true; 
+    } else {
+        int flatIndexChecked = (checkedY - swY) * mapWidth + (checkedX - swX);
+        return grid[flatIndexChecked] == 1;
+    }
 
 }
