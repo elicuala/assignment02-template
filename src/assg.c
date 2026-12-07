@@ -287,9 +287,12 @@ void closed_list_init(ClosedList *list) {
 
 void closed_list_add(ClosedList * list, Node * node) {
 
-    if (!((*list).size == (*list).capacity)) {
-        (*list).data[(*list).size++] = node;
-    }
+    if ((*list).size == (*list).capacity) {
+        list->capacity = list->capacity * 2;
+        list->data = realloc(list->data, sizeof(Node *) * list->capacity);
+    } 
+    
+    list->data[list->size++] = node;
 
 }
 
